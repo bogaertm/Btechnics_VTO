@@ -417,9 +417,9 @@ class VtoOverzicht extends VtoBase {
       .name { font-size: 20px; font-weight: 500; }
       .chip { font-size: 14px; padding: 2px 10px; border-radius: 12px; background: var(--secondary-background-color); color: var(--secondary-text-color); display: inline-flex; align-items: center; gap: 6px; }
       .chip.off { color: var(--error-color, ${C_REFUSED}); }
-      .last { display: flex; gap: 12px; align-items: center; height: 88px; }
+      .last { display: flex; gap: 12px; align-items: center; min-height: 88px; }
       .last .txt { flex: 1; min-width: 0; }
-      .last .line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.35; }
+      .last .line { overflow-wrap: anywhere; line-height: 1.35; }
       .last .txt.full .line { white-space: normal; overflow: visible; }
       .last .txt { cursor: default; }
       .pic { width: 104px; height: 64px; flex: none; border-radius: 8px; background: var(--secondary-background-color);
@@ -437,7 +437,7 @@ class VtoOverzicht extends VtoBase {
       table.recent button.photo { padding: 0; min-height: 0; height: 22px; width: 24px; }
       @media (max-width: 480px) {
         .pic, .pic button.thumb, .pic button.thumb img { width: 72px; height: 48px; }
-        .last { height: 80px; } .who.line { font-size: 17px; }
+        .last { min-height: 80px; } .who.line { font-size: 17px; }
       }
       table.recent button.photo ha-icon { --mdc-icon-size: 16px; }
       .icon { width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex: none; }
@@ -2217,7 +2217,7 @@ class VtoHandleiding extends VtoBase {
 // exist"). Daarom registreren we opnieuw zolang het nodig is, telkens via window.customElements
 // (het register dat NU actief is) en met een nieuwe subklasse (een constructor mag maar een keer).
 const CARD_CLASSES = [["btechnics-vto-overzicht", VtoOverzicht], ["btechnics-vto-toegang", VtoToegang], ["btechnics-vto-codes", VtoCodes], ["btechnics-vto-handleiding", VtoHandleiding]];
-const CARDS_VERSION = "0.14.2";
+const CARDS_VERSION = "0.14.3";
 const define = (name, cls) => {
   if (window.customElements.get(name)) return;
   try {
