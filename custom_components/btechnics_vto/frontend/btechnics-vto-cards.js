@@ -5,8 +5,8 @@
  *   custom:btechnics-vto-codes       codes en badges per persoon over alle deuren (enkel beheerders)
  * Gegevens komen via de WebSocket-commando's van de integratie; tijden in de tijdzone van Home Assistant.
  */
-const C_OPEN = "#0288d1";
-const C_REFUSED = "#db4437";
+const C_OPEN = "#04212B";
+const C_REFUSED = "#B3132E";
 const MONTHS = ["jan", "feb", "mrt", "apr", "mei", "jun", "jul", "aug", "sep", "okt", "nov", "dec"];
 
 const esc = (s) =>
@@ -124,7 +124,7 @@ function accessRow(hass, f, x, o) {
   return `<div class="mrow" ${o.person === false ? "" : `role="button" tabindex="0" data-person="${esc(x.name)}"`} title="${esc(`${nm}\n${f.dateTime.format(d)}\n${x.door}, ${x.method}\n${x.opened ? "Geopend" : "Geweigerd"}`)}">
     <span class="tm">${esc(o.date ? f.compact.format(d) : f.time.format(d))}</span>
     <span class="mt"><b class="${lbl ? "muted" : ""}">${esc(nm)}</b><span class="sub">${esc(sub)}${x.opened ? "" : ' · <span class="refusedtxt">geweigerd</span>'}</span></span>
-    ${ph || `<span class="dotbox"><span class="dot ${x.opened ? "open" : "refused"}" title="${x.opened ? "Geopend" : "Geweigerd"}"></span></span>`}</div>`;
+    <ha-icon class="${x.opened ? "ok" : "nok"}" icon="${x.opened ? "mdi:check-circle" : "mdi:close-circle"}"></ha-icon>${ph}</div>`;
 }
 async function openPhoto(root, hass, id, cap) {
   closePhoto(root);
@@ -154,16 +154,83 @@ function closePhoto(root) {
   if (root._lbKey) { document.removeEventListener("keydown", root._lbKey); root._lbKey = null; }
 }
 
+const HUISSTIJL = `
+  /* ---- huisstijl 2026 (altijd licht, zoals Btechnics IOT). Staat na de stijl van de kaart en gaat dus voor ---- */
+  :host { --primary-color: #04212B; --text-primary-color: #fff; --card-background-color: #fff; --secondary-background-color: #EFE9E1; --divider-color: #E4DDD2;
+    --primary-text-color: #16130F; --secondary-text-color: #5D564E; --error-color: #B3132E; --warning-color: #9A5D06; --success-color: #1B6B47; }
+  ha-card { background: #fff; color: #16130F; border: 1px solid #E4DDD2; font-size: 17px; line-height: 1.45; padding: 24px; border-radius: 24px; font-variant-numeric: lining-nums tabular-nums; }
+  .title, h3, .name, .hp h3 { font-family: Raleway, Roboto, Noto, sans-serif; font-weight: 500; font-variant-numeric: lining-nums; }
+  .title { font-size: 26px; margin-bottom: 16px; } h3 { font-size: 20px; }
+  table { font-size: 16px; } th { font-size: 14px; font-weight: 700; } td, th { padding: 11px 8px; vertical-align: middle; }
+  input, select, textarea { font-size: 16px !important; min-height: 48px; border: 1.5px solid #5D564E !important; border-radius: 14px !important; padding: 8px 14px; background-color: #fff; color: #16130F; }
+  input[type=checkbox] { width: 24px; height: 24px; min-height: 0; accent-color: #04212B; vertical-align: middle; }
+  button.btn, .share a.btn { min-height: 48px; border-radius: 999px; border: 2px solid #16130F; background: none; color: #16130F; font-size: 16px; font-weight: 700; padding: 6px 20px; }
+  button.btn:hover:not(:disabled) { background: #16130F; color: #fff; border-color: #16130F; }
+  button.btn.active, button.btn.active:hover { background: #04212B; border-color: #04212B; color: #fff; }
+  button.btn.primary { background: #ED6928; border-color: #ED6928; color: #16130F; }
+  button.btn.primary:hover:not(:disabled) { background: #DB5B1C; border-color: #DB5B1C; color: #16130F; }
+  button.btn.danger.sure, button.btn.sure, button.btn.danger[data-sure="1"] { background: #B3132E !important; border-color: #B3132E !important; color: #fff !important; }
+  button:focus-visible, input:focus-visible, select:focus-visible, .link:focus-visible { outline: 3px solid #16130F; outline-offset: 2px; }
+  .tabs .btn:not(.active) { border-color: transparent; background: #EFE9E1; font-weight: 700; }
+  .tabs .btn:not(.active):hover { background: #C9D6DA; color: #16130F; border-color: transparent; }
+  .kpi, .stat { border-radius: 14px; padding: 14px 16px; background: #EFE9E1; }
+  .kpi .v { font-size: 22px; font-weight: 700; } .kpi .l, .kpi .s, .stat .l { font-size: 14px; } .kpi .s { font-size: 16px; }
+  .kpis { gap: 12px; } .legend, .note { font-size: 14px; }
+  .link { color: #16130F; text-decoration: underline; text-decoration-color: #ED6928; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+  .chart text, svg text { font-size: 13px; }
+  .tip { box-shadow: none; border-radius: 14px; border: 1px solid #16130F; }
+  .panel, .meter, .door { border-radius: 14px; padding: 16px; }
+
+  button.btn.primary { background: #ED6928; border-color: #ED6928; color: #16130F; }
+  .doors { grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr)); }
+  .name { font-size: 20px; } .chip { font-size: 14px !important; font-weight: 700; border-radius: 999px !important; padding: 4px 12px !important; background: #E5F2EA !important; color: #1B6B47 !important; }
+  .chip.off { background: #FBE9EB !important; color: #B3132E !important; }
+  td .chip { background: #EFE9E1 !important; color: #16130F !important; } td .chip.stored { background: none !important; border: 1px dashed #5D564E; }
+  .icon.open { background: #C9D6DA !important; } .icon.refused { background: #FBE9EB !important; }
+  .stat { padding: 12px !important; border-radius: 14px !important; } .stat .v { font-weight: 700; }
+  .stats .stat .l { min-height: 0; }
+  table.recent col.c1 { width: 6.4em !important; } table.recent td { font-size: 16px; padding: 9px 4px !important; height: 26px !important; }
+  table.recent td.c1 { overflow: visible; text-overflow: clip; }
+  .acts button.btn { min-height: 40px !important; font-size: 15px !important; padding: 4px 14px !important; } .acts button.btn { white-space: nowrap; }
+  .acts button.btn.danger { border-color: #B3132E; color: #B3132E; } .acts button.btn.danger:hover { background: #B3132E; color: #fff; }
+  .kpis { gap: 12px !important; } .foot, .info, .valid, .uinfo { font-size: 14px !important; }
+  .stat2 { font-size: 14px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: #E5F2EA; color: #1B6B47; flex: none; }
+  .stat2.blocked { background: #FDF1DD; color: #9A5D06; } .stat2.retired { background: #EFE9E1; color: #5D564E; }
+  .dot.open { background: #04212B; } .mrow > ha-icon.ok { color: #1B6B47; } .mrow > ha-icon.nok { color: #B3132E; }
+  table.recent td.c4 .open { color: #1B6B47 !important; } table.recent td.c4 .refused { color: #B3132E !important; }
+  .fold { border-radius: 14px !important; font-size: 17px !important; } .av { background: #04212B; color: #fff; }
+  .personchip { border-radius: 999px !important; }
+  ha-card.m { padding: 16px; display: flex; flex-direction: column; }
+  ha-card.m > * { flex: none; } ha-card.m .title { order: -2; margin-bottom: 12px; }
+  ha-card.m button.fab { position: static; order: -1; width: 100%; justify-content: center; min-height: 48px; border-radius: 999px; box-shadow: none; background: #ED6928; color: #16130F; font-size: 16px; font-weight: 700; margin: 0 0 14px; padding: 8px 20px; }
+  ha-card.m:has(.sheet.on) button.fab { display: inline-flex; } ha-card.m .fabspace { display: none !important; }
+  ha-card.m .door { padding: 14px; } ha-card.m .mrow { min-height: 60px; } .mrow .mt b { font-weight: 700; font-size: 17px; } .mrow .sub { font-size: 15px !important; }
+  .mrow .tm { width: 3.4em; font-size: 16px !important; }
+  ha-card.m .opener button.btn { background: none !important; color: #16130F !important; border-color: #16130F !important; font-weight: 700 !important; min-height: 48px; }
+  ha-card.m .opener button.btn.sure { background: #B3132E !important; border-color: #B3132E !important; color: #fff !important; }
+  .panel button.btn.danger { background: #B3132E; border-color: #B3132E; color: #fff; } .panel button.btn.danger:hover:not(:disabled) { background: #8F0F25; border-color: #8F0F25; }
+  .share a.btn.primary { background: #ED6928; border-color: #ED6928; color: #16130F; }
+  ha-card.m .tabs { background: none !important; padding: 3px 16px !important; margin: 0 -16px 10px !important; gap: 8px !important; border-radius: 0 !important; overflow-x: auto; }
+  ha-card.m .tabs .btn { min-height: 44px !important; border-radius: 999px !important; background: #EFE9E1; border: 0; padding: 4px 16px !important; flex: none !important; }
+  ha-card.m .tabs .btn.active { background: #04212B !important; color: #fff !important; box-shadow: none !important; }
+  ha-card.m button.tohist { min-height: 48px; font-weight: 700; color: #16130F; text-decoration: underline; text-decoration-color: #ED6928; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+  ha-card.m table.recent td { height: 44px !important; } ha-card.m table.recent col.c3, ha-card.m table.recent td.c3 { display: none; } ha-card.m table.recent col.c5 { width: 48px; }
+  .mday { font-size: 14px; font-weight: 700; text-transform: none; letter-spacing: 0; }
+  ha-card.m .sheet.on { border-radius: 24px 24px 0 0; box-shadow: none; }
+  ha-card.m .kpi { padding: 10px 12px !important; } ha-card.m .kpi .v { font-size: 20px !important; } ha-card.m .kpi .l { font-size: 14px !important; }
+  button.fbtn i { background: #04212B; color: #fff; font-size: 14px; } .fchips button { font-size: 14px !important; }
+  @media (min-width: 641px) { .bar button.btn, .tabs button.btn, .filters button.btn { min-height: 40px; font-size: 15px; } .bar button.btn { min-height: 48px; } }
+`;
 const BASE_CSS = `
   :host { display: block; min-width: 0; }
   ha-card { padding: 16px; }
   .muted { color: var(--secondary-text-color); }
-  .title { font-size: 1.25rem; font-weight: 500; margin: 0 0 12px; color: var(--primary-text-color); }
+  .title { font-size: 20px; font-weight: 500; margin: 0 0 12px; color: var(--primary-text-color); }
   .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; flex: none; }
   .dot.open { background: ${C_OPEN}; }
   .dot.refused { background: ${C_REFUSED}; }
   .status { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
-  table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+  table { width: 100%; border-collapse: collapse; font-size: 16px; }
   th { text-align: left; font-weight: 500; color: var(--secondary-text-color); padding: 8px; border-bottom: 1px solid var(--divider-color); white-space: nowrap; }
   td { padding: 8px; border-bottom: 1px solid var(--divider-color); vertical-align: top; }
   tr:last-child td { border-bottom: none; }
@@ -190,7 +257,7 @@ const BASE_CSS = `
     display: flex; flex-direction: column; gap: 8px; align-items: center; }
   .lb img { max-width: 100%; max-height: 75vh; border-radius: 8px; display: block; }
   .lb .lbimg { min-width: 240px; min-height: 120px; display: flex; align-items: center; justify-content: center; }
-  .lb figcaption { color: var(--primary-text-color); font-size: 0.95rem; text-align: center; }
+  .lb figcaption { color: var(--primary-text-color); font-size: 16px; text-align: center; }
   button.thumb { border: 0; padding: 0; background: none; cursor: pointer; flex: none; }
   button.thumb img { width: 88px; height: 50px; object-fit: cover; border-radius: 8px; display: block; }
   /* ---- gsm (kaart smaller dan 600 px): ha-card krijgt klasse m ---- */
@@ -199,7 +266,7 @@ const BASE_CSS = `
   ha-card.m .donly { display: none !important; }
   ha-card.m { padding: 12px; }
   button.fab { display: none; position: fixed; right: 16px; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); z-index: 6;
-    align-items: center; gap: 8px; border: 0; border-radius: 28px; padding: 14px 20px; font: inherit; font-size: 1rem; font-weight: 500;
+    align-items: center; gap: 8px; border: 0; border-radius: 28px; padding: 14px 20px; font: inherit; font-size: 17px; font-weight: 500;
     background: #ED6928; color: #fff; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3); cursor: pointer; --mdc-icon-size: 20px; }
   ha-card.m button.fab { display: inline-flex; }
   ha-card.m:has(.sheet.on) button.fab { display: none; }
@@ -218,26 +285,26 @@ const BASE_CSS = `
   .mrow .mt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
   .mrow .mt b, .mrow .mt .sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .mrow .mt b { font-weight: 500; }
-  .mrow .sub { font-size: 0.85rem; color: var(--secondary-text-color); }
-  .mrow .tm { width: 3.2em; flex: none; color: var(--secondary-text-color); font-variant-numeric: tabular-nums; font-size: 0.9rem; }
+  .mrow .sub { font-size: 14px; color: var(--secondary-text-color); }
+  .mrow .tm { width: 3.2em; flex: none; color: var(--secondary-text-color); font-variant-numeric: tabular-nums; font-size: 16px; }
   .mrow > ha-icon { color: var(--secondary-text-color); flex: none; --mdc-icon-size: 20px; }
   .mrow button.photo { width: 40px; height: 40px; border-radius: 10px; background: var(--secondary-background-color); padding: 0; flex: none;
     display: inline-flex; align-items: center; justify-content: center; --mdc-icon-size: 20px; }
   .mrow .dotbox { width: 40px; flex: none; display: flex; justify-content: center; }
-  .mday { font-size: 0.78rem; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase; color: var(--secondary-text-color); margin: 14px 2px 2px; }
+  .mday { font-size: 14px; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase; color: var(--secondary-text-color); margin: 14px 2px 2px; }
   .mday:first-child { margin-top: 2px; }
   button.fold { display: flex; justify-content: space-between; align-items: center; width: 100%; min-height: 44px; font: inherit; color: var(--primary-text-color);
     background: var(--secondary-background-color); border: 0; border-radius: 10px; padding: 8px 12px; cursor: pointer; margin: 4px 0 12px; }
-  button.fold span { color: var(--secondary-text-color); font-size: 0.9rem; }
+  button.fold span { color: var(--secondary-text-color); font-size: 16px; }
   .act { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 50px; border: 0; border-bottom: 1px solid var(--divider-color); background: none;
-    font: inherit; font-size: 1rem; color: var(--primary-text-color); text-align: left; cursor: pointer; padding: 0 4px; --mdc-icon-size: 22px; }
+    font: inherit; font-size: 17px; color: var(--primary-text-color); text-align: left; cursor: pointer; padding: 0 4px; --mdc-icon-size: 22px; }
   .act ha-icon { color: var(--secondary-text-color); }
   .act:last-child { border-bottom: 0; }
   .act.danger, .act.danger ha-icon { color: var(--error-color, #db4437); }
   .act.primary, .act.primary ha-icon { color: var(--primary-color); font-weight: 500; }
   .actsep { height: 8px; background: var(--secondary-background-color); margin: 4px -16px; }
   .shead { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
-  .shead .mt { flex: 1; min-width: 0; } .shead b { font-size: 1.1rem; font-weight: 500; display: block; }
+  .shead .mt { flex: 1; min-width: 0; } .shead b { font-size: 20px; font-weight: 500; display: block; }
   .av { width: 38px; height: 38px; border-radius: 50%; background: var(--secondary-background-color); color: var(--primary-text-color);
     display: flex; align-items: center; justify-content: center; font-weight: 500; flex: none; }
 `;
@@ -342,8 +409,8 @@ class VtoOverzicht extends VtoBase {
       .doors { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
       .door { border: 1px solid var(--divider-color); border-radius: var(--ha-card-border-radius, 12px); padding: 16px; display: flex; flex-direction: column; gap: 12px; }
       .head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-      .name { font-size: 1.15rem; font-weight: 500; }
-      .chip { font-size: 0.8rem; padding: 2px 10px; border-radius: 12px; background: var(--secondary-background-color); color: var(--secondary-text-color); display: inline-flex; align-items: center; gap: 6px; }
+      .name { font-size: 20px; font-weight: 500; }
+      .chip { font-size: 14px; padding: 2px 10px; border-radius: 12px; background: var(--secondary-background-color); color: var(--secondary-text-color); display: inline-flex; align-items: center; gap: 6px; }
       .chip.off { color: var(--error-color, ${C_REFUSED}); }
       .last { display: flex; gap: 12px; align-items: center; height: 88px; }
       .last .txt { flex: 1; min-width: 0; }
@@ -365,26 +432,26 @@ class VtoOverzicht extends VtoBase {
       table.recent button.photo { padding: 0; min-height: 0; height: 22px; width: 24px; }
       @media (max-width: 480px) {
         .pic, .pic button.thumb, .pic button.thumb img { width: 72px; height: 48px; }
-        .last { height: 80px; } .who.line { font-size: 1.05rem; }
+        .last { height: 80px; } .who.line { font-size: 17px; }
       }
       table.recent button.photo ha-icon { --mdc-icon-size: 16px; }
       .icon { width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex: none; }
       .icon.open { background: rgba(2, 136, 209, 0.15); color: ${C_OPEN}; }
       .icon.refused { background: rgba(219, 68, 55, 0.15); color: ${C_REFUSED}; }
       .icon.none { background: var(--secondary-background-color); color: var(--secondary-text-color); }
-      .who { font-size: 1.2rem; font-weight: 500; }
-      .who.line { font-size: 1.2rem; }
+      .who { font-size: 20px; font-weight: 500; }
+      .who.line { font-size: 20px; }
       .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
       .stat { background: var(--secondary-background-color); border-radius: 8px; padding: 8px; }
-      .stat .v { font-size: 1.2rem; font-weight: 500; font-variant-numeric: tabular-nums; }
-      .stat .l { font-size: 0.8rem; color: var(--secondary-text-color); }
-      .recent td { padding: 6px 4px; font-size: 0.9rem; }
-      .foot { font-size: 0.8rem; color: var(--secondary-text-color); margin-top: 12px; }
+      .stat .v { font-size: 20px; font-weight: 500; font-variant-numeric: tabular-nums; }
+      .stat .l { font-size: 14px; color: var(--secondary-text-color); }
+      .recent td { padding: 6px 4px; font-size: 16px; }
+      .foot { font-size: 14px; color: var(--secondary-text-color); margin-top: 12px; }
       .opener { display: flex; align-items: center; gap: 10px; flex-wrap: nowrap; min-height: 44px; }
       .opener .omsg { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
       .opener button.btn { display: inline-flex; align-items: center; gap: 6px; }
       .opener button.btn.sure { background: var(--error-color, ${C_REFUSED}); color: #fff; border-color: var(--error-color, ${C_REFUSED}); }
-      .opener .omsg { font-size: 0.85rem; }
+      .opener .omsg { font-size: 14px; }
       .opener .omsg.ok { color: var(--success-color, #0b8043); }
       .opener .omsg.error { color: var(--error-color, ${C_REFUSED}); }
       button.tohist { display: none; }
@@ -395,13 +462,13 @@ class VtoOverzicht extends VtoBase {
       ha-card.m .stats { grid-template-columns: 1fr 1fr; }
       ha-card.m .stats .stat:nth-child(n+3) { display: none; }
       ha-card.m .stat .l { min-height: 0; }
-      ha-card.m table.recent td { height: 36px; vertical-align: middle; font-size: 0.95rem; }
+      ha-card.m table.recent td { height: 36px; vertical-align: middle; font-size: 16px; }
       ha-card.m table.recent col.c5 { width: 44px; }
       ha-card.m table.recent td { height: 40px; }
       ha-card.m table.recent button.photo { width: 40px; height: 40px; border-radius: 8px; background: var(--secondary-background-color); }
       ha-card.m table.recent button.photo ha-icon { --mdc-icon-size: 18px; }
       ha-card.m .opener { order: 9; flex-wrap: wrap; }
-      ha-card.m .opener button.btn { width: 100%; justify-content: center; min-height: 48px; font-size: 1rem; font-weight: 500;
+      ha-card.m .opener button.btn { width: 100%; justify-content: center; min-height: 48px; font-size: 17px; font-weight: 500;
         background: var(--primary-color); color: var(--text-primary-color, #fff); border-color: var(--primary-color); }
       ha-card.m .opener button.btn.sure { background: var(--error-color, ${C_REFUSED}); border-color: var(--error-color, ${C_REFUSED}); }
       ha-card.m .opener .omsg { white-space: normal; }
@@ -409,7 +476,7 @@ class VtoOverzicht extends VtoBase {
       ha-card.user .last, ha-card.user table.recent, ha-card.user .stats .stat:nth-child(n+3) { display: none; }
       ha-card.user .stats { grid-template-columns: 1fr 1fr; }
       ha-card.m button.tohist { display: block; order: 8; background: none; border: 0; color: var(--primary-color); font: inherit; padding: 6px 0; min-height: 44px; cursor: pointer; }
-    </style><ha-card class="${isStaff(this._hass) ? "" : "user"}"><div class="title">${esc(this._config.title || "Deuren")}</div><div id="body" class="muted">Laden...</div><div id="foot" class="foot"></div>
+    ${HUISSTIJL}</style><ha-card class="${isStaff(this._hass) ? "" : "user"}"><div class="title">${esc(this._config.title || "Deuren")}</div><div id="body" class="muted">Laden...</div><div id="foot" class="foot"></div>
       ${FAB}<div class="fabspace monly"></div></ha-card>`;
     const fab = this.shadowRoot.getElementById("fab");
     if (fab) fab.addEventListener("click", () => goView(this._config.codes_view || "codes", { quick: 1 }));
@@ -586,23 +653,23 @@ class VtoToegang extends VtoBase {
       .personchip button { border: none; background: none; cursor: pointer; color: var(--secondary-text-color); padding: 2px; display: flex; }
       .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; margin-bottom: 12px; }
       .kpi { background: var(--secondary-background-color); border-radius: 8px; padding: 10px 12px; }
-      .kpi .v { font-size: 1.4rem; font-weight: 500; font-variant-numeric: tabular-nums; }
-      .kpi .l { font-size: 0.85rem; color: var(--secondary-text-color); display: flex; align-items: center; gap: 6px; }
+      .kpi .v { font-size: 24px; font-weight: 500; font-variant-numeric: tabular-nums; }
+      .kpi .l { font-size: 14px; color: var(--secondary-text-color); display: flex; align-items: center; gap: 6px; }
       .chartwrap { position: relative; margin: 4px 0 16px; }
-      .legend { display: flex; gap: 16px; font-size: 0.85rem; color: var(--secondary-text-color); margin-bottom: 4px; }
+      .legend { display: flex; gap: 16px; font-size: 14px; color: var(--secondary-text-color); margin-bottom: 4px; }
       .legend span { display: inline-flex; align-items: center; gap: 6px; }
       svg { display: block; overflow: visible; max-width: 100%; }
       svg text { fill: var(--secondary-text-color); font-size: 11px; }
       svg .grid { stroke: var(--divider-color); stroke-width: 1; }
       .tip { position: absolute; pointer-events: none; background: var(--card-background-color, #fff); color: var(--primary-text-color);
-        border: 1px solid var(--divider-color); border-radius: 8px; padding: 6px 10px; font-size: 0.85rem; box-shadow: 0 2px 8px rgba(0,0,0,.15);
+        border: 1px solid var(--divider-color); border-radius: 8px; padding: 6px 10px; font-size: 14px; box-shadow: 0 2px 8px rgba(0,0,0,.15);
         display: none; white-space: nowrap; z-index: 2; }
       .tabs { display: flex; gap: 8px; margin-bottom: 8px; }
       .more { display: flex; justify-content: center; padding: 12px 0 0; }
-      .info { font-size: 0.8rem; color: var(--secondary-text-color); margin-top: 8px; }
+      .info { font-size: 14px; color: var(--secondary-text-color); margin-top: 8px; }
       td.when { white-space: nowrap; font-variant-numeric: tabular-nums; }
       .fs { display: contents; }
-      .fs .fl { font-size: 0.85rem; color: var(--secondary-text-color); margin: 6px 0 -4px; }
+      .fs .fl { font-size: 14px; color: var(--secondary-text-color); margin: 6px 0 -4px; }
       /* gsm: filters achter een knop, actieve filters als chips, grafiek ingeklapt, lijst in plaats van tabel */
       ha-card.m .filters { flex-wrap: nowrap; }
       ha-card.m .filters input[type=search] { min-width: 0; flex: 1 1 auto; min-height: 44px; }
@@ -610,21 +677,21 @@ class VtoToegang extends VtoBase {
       ha-card.m .fs.on { display: flex; flex-direction: column; gap: 10px; }
       ha-card.m .fs.on select, ha-card.m .fs.on input, ha-card.m .fs.on button.btn { width: 100%; }
       ha-card.m .fs.on .dates.on { display: flex; flex-direction: column; align-items: stretch; }
-      ha-card.m .fs h3 { margin: 0; font-size: 1.05rem; font-weight: 500; }
+      ha-card.m .fs h3 { margin: 0; font-size: 17px; font-weight: 500; }
       button.fbtn { position: relative; min-height: 44px; flex: none; }
-      button.fbtn i { position: absolute; top: -6px; right: -6px; font-style: normal; font-size: 0.7rem; background: #ED6928; color: #fff; border-radius: 9px; padding: 0 6px; line-height: 18px; }
+      button.fbtn i { position: absolute; top: -6px; right: -6px; font-style: normal; font-size: 14px; background: #ED6928; color: #fff; border-radius: 9px; padding: 0 6px; line-height: 18px; }
       .fchips { display: flex; gap: 6px; flex-wrap: wrap; margin: -2px 0 10px; }
-      .fchips button { border: 0; border-radius: 20px; padding: 6px 14px; min-height: 40px; background: var(--primary-color); color: var(--text-primary-color, #fff); font: inherit; font-size: 0.85rem; cursor: pointer; }
+      .fchips button { border: 0; border-radius: 20px; padding: 6px 14px; min-height: 40px; background: var(--primary-color); color: var(--text-primary-color, #fff); font: inherit; font-size: 14px; cursor: pointer; }
       ha-card.m .personchip.on { min-height: 34px; }
       ha-card.m .filters .personchip { display: none; }
       ha-card.m .kpis { grid-template-columns: repeat(3, 1fr); gap: 6px; }
-      ha-card.m .kpi { padding: 6px 8px; } ha-card.m .kpi .v { font-size: 1.1rem; } ha-card.m .kpi .l { font-size: 0.75rem; }
+      ha-card.m .kpi { padding: 6px 8px; } ha-card.m .kpi .v { font-size: 20px; } ha-card.m .kpi .l { font-size: 14px; }
       ha-card.m .kpi:nth-child(4) { display: none; }
       ha-card.m #chart:not(.open) { display: none; }
       ha-card.m .tabs { background: var(--secondary-background-color); border-radius: 10px; padding: 3px; gap: 3px; }
       ha-card.m .tabs .btn { flex: 1; border: 0; background: none; min-height: 40px; padding: 4px; }
       ha-card.m .tabs .btn.active { background: var(--card-background-color, #fff); color: var(--primary-text-color); font-weight: 500; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15); }
-    </style>
+    ${HUISSTIJL}</style>
     <ha-card>
       <div class="title">${esc(c.title || "Toegangshistoriek")}</div>
       <div class="filters">
@@ -644,7 +711,7 @@ class VtoToegang extends VtoBase {
           <select id="period">${PERIODS.map(([v, l]) => `<option value="${v}">${l}</option>`).join("")}</select>
           <span id="dates" class="dates"><input id="from" type="date"> tot <input id="to" type="date"></span>
           <button id="csv" class="btn" title="Exporteer de gefilterde toegangen als CSV (Excel)"><ha-icon icon="mdi:download" style="--mdc-icon-size:18px"></ha-icon> CSV</button>
-          <button id="fdone" class="btn monly" style="background:var(--primary-color);color:var(--text-primary-color,#fff);border-color:var(--primary-color)">Toon resultaten</button>
+          <button id="fdone" class="btn primary monly">Toon resultaten</button>
         </div>
       </div>
       <div id="fchips" class="fchips monly"></div>
@@ -749,11 +816,11 @@ class VtoToegang extends VtoBase {
       ha-card.m .filters select { flex: 1 1 140px; min-height: 44px; }
       .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
       .kpi { background: var(--secondary-background-color); border-radius: 8px; padding: 10px 12px; }
-      .kpi .v { font-size: 1.4rem; font-weight: 500; font-variant-numeric: tabular-nums; }
-      .kpi .l { font-size: 0.85rem; color: var(--secondary-text-color); display: flex; align-items: center; gap: 6px; }
-      ha-card.m .kpi { padding: 6px 8px; } ha-card.m .kpi .v { font-size: 1.1rem; }
-      .info { font-size: 0.8rem; color: var(--secondary-text-color); margin-top: 10px; }
-    </style><ha-card>
+      .kpi .v { font-size: 24px; font-weight: 500; font-variant-numeric: tabular-nums; }
+      .kpi .l { font-size: 14px; color: var(--secondary-text-color); display: flex; align-items: center; gap: 6px; }
+      ha-card.m .kpi { padding: 6px 8px; } ha-card.m .kpi .v { font-size: 20px; }
+      .info { font-size: 14px; color: var(--secondary-text-color); margin-top: 10px; }
+    ${HUISSTIJL}</style><ha-card>
       <div class="title">${esc(c.title || "Toegangshistoriek")}</div>
       <div class="filters">
         <select id="door"><option value="">Alle deuren</option></select>
@@ -1189,35 +1256,35 @@ class VtoCodes extends VtoBase {
       button.reveal ha-icon { color: var(--secondary-text-color); opacity: 0.6; }
       button.reveal:hover { background: var(--secondary-background-color); }
       button.reveal:hover ha-icon { opacity: 1; }
-      .chip { display: inline-flex; align-items: center; gap: 4px; font-size: 0.8rem; padding: 2px 8px; border-radius: 12px;
+      .chip { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; padding: 2px 8px; border-radius: 12px;
         background: var(--secondary-background-color); margin: 0 4px 4px 0; white-space: nowrap; }
       .chip.stored { color: var(--secondary-text-color); border: 1px dashed var(--divider-color); background: none; }
       .acts { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
-      .acts button.btn { min-height: 32px; padding: 4px 10px; font-size: 0.85rem; }
+      .acts button.btn { min-height: 32px; padding: 4px 10px; font-size: 14px; }
       button.btn.danger { color: var(--error-color, ${C_REFUSED}); }
       button.btn.primary { background: var(--primary-color); color: var(--text-primary-color, #fff); border-color: var(--primary-color); }
       .dot.blocked { background: var(--warning-color, #f4b400); }
       .dot.retired { background: var(--disabled-text-color, #9e9e9e); }
-      .warn { color: var(--warning-color, #b06000); font-size: 0.85rem; }
+      .warn { color: var(--warning-color, #b06000); font-size: 14px; }
       .panel { border: 1px solid var(--divider-color); border-radius: 8px; padding: 12px; margin-bottom: 12px; display: none; }
       .panel.on { display: block; }
-      .panel h3 { margin: 0 0 8px; font-size: 1rem; font-weight: 500; }
+      .panel h3 { margin: 0 0 8px; font-size: 17px; font-weight: 500; }
       .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 10px; }
       .row label { display: inline-flex; align-items: center; gap: 6px; }
       .row input[type=text] { min-width: 220px; }
-      .msg { margin: 0 0 12px; font-size: 0.9rem; }
+      .msg { margin: 0 0 12px; font-size: 16px; }
       .msg.ok { color: var(--success-color, #0b8043); }
-      .audit td { font-size: 0.85rem; }
+      .audit td { font-size: 14px; }
       td.when { white-space: nowrap; font-variant-numeric: tabular-nums; }
       td .pname { font-weight: 500; }
       button.linkbtn { background: none; border: 0; padding: 0; font: inherit; color: var(--primary-text-color); cursor: pointer; text-align: left; }
       button.linkbtn:hover, button.linkbtn:focus-visible { color: var(--primary-color); text-decoration: underline; }
-      .hist .kpis { display: flex; flex-wrap: wrap; gap: 16px; margin: 4px 0 10px; font-size: 0.9rem; }
-      .hist .kpis b { font-size: 1.1rem; font-weight: 500; font-variant-numeric: tabular-nums; }
+      .hist .kpis { display: flex; flex-wrap: wrap; gap: 16px; margin: 4px 0 10px; font-size: 16px; }
+      .hist .kpis b { font-size: 20px; font-weight: 500; font-variant-numeric: tabular-nums; }
       .hist .head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-      .hist td { font-size: 0.9rem; }
+      .hist td { font-size: 16px; }
       .more { display: flex; justify-content: center; padding: 12px 0 0; }
-      .valid { font-size: 0.8rem; color: var(--secondary-text-color); margin-top: 2px; }
+      .valid { font-size: 14px; color: var(--secondary-text-color); margin-top: 2px; }
       .share textarea { width: 100%; box-sizing: border-box; min-height: 150px; font: inherit; padding: 8px; border-radius: 8px;
         border: 1px solid var(--divider-color); background: var(--card-background-color, #fff); color: var(--primary-text-color); }
       .share .sendbar { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -1243,17 +1310,17 @@ class VtoCodes extends VtoBase {
       ha-card.m .tabs .btn { white-space: nowrap; border-radius: 20px; min-height: 40px; padding: 4px 14px; flex: none; }
       ha-card.m .tabs .btn.active { background: var(--primary-color); color: var(--text-primary-color, #fff); border-color: var(--primary-color); }
       .tabs .tsep { flex: none; width: 1px; background: var(--divider-color); margin: 4px 2px; }
-      .mrow .st { font-size: 0.85rem; }
+      .mrow .st { font-size: 14px; }
       .mrow .st.blocked { color: var(--warning-color, #b06000); } .mrow .st.retired { color: var(--secondary-text-color); }
       .bigcode { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; min-height: 64px; margin: 10px 0 6px;
         border: 0; border-radius: 12px; background: var(--secondary-background-color); color: var(--primary-text-color); font: inherit; cursor: pointer; }
-      .bigcode .mono, .bigcode .hidden { font-size: 1.6rem; letter-spacing: 4px; }
-      .bigcode small { color: var(--secondary-text-color); font-size: 0.8rem; }
+      .bigcode .mono, .bigcode .hidden { font-size: 28px; letter-spacing: 4px; }
+      .bigcode small { color: var(--secondary-text-color); font-size: 14px; }
       .smsg { margin: 0 0 8px; }
       ha-card.user #kind, ha-card.user #toggle, ha-card.user #new, ha-card.user #newbadge, ha-card.user #plus, ha-card.user #tabs,
       ha-card.user .audtitle, ha-card.user #audit { display: none !important; }
-      .uinfo { font-size: 0.85rem; color: var(--secondary-text-color); margin: -4px 0 12px; }
-    </style>
+      .uinfo { font-size: 14px; color: var(--secondary-text-color); margin: -4px 0 12px; }
+    ${HUISSTIJL}</style>
     <ha-card class="${this._userMode ? "user" : ""}">
       <div class="title">${esc(this._config.title || (this._staffMode ? "Codes" : this._userMode ? "Tijdelijke codes" : "Codes en badges"))}</div>
       ${this._staffMode ? `<div class="uinfo">Als medewerker zie je alle codes. Je kan codes aanmaken en stoppen. Home Assistant kiest de code.</div>`
@@ -1263,8 +1330,8 @@ class VtoCodes extends VtoBase {
         <select id="kind" class="donly"><option value="all">Codes en badges</option><option value="code">Codes</option><option value="badge">Badges</option></select>
         <button id="toggle" class="btn donly"><ha-icon icon="mdi:eye" style="--mdc-icon-size:18px"></ha-icon> Codes tonen</button>
         <button id="quick" class="btn primary donly"><ha-icon icon="mdi:timer-outline" style="--mdc-icon-size:18px"></ha-icon> Tijdelijke code</button>
-        <button id="new" class="btn primary donly"><ha-icon icon="mdi:plus" style="--mdc-icon-size:18px"></ha-icon> Nieuwe code</button>
-        <button id="newbadge" class="btn primary donly"><ha-icon icon="mdi:card-account-details-outline" style="--mdc-icon-size:18px"></ha-icon> Nieuwe badge</button>
+        <button id="new" class="btn donly"><ha-icon icon="mdi:plus" style="--mdc-icon-size:18px"></ha-icon> Nieuwe code</button>
+        <button id="newbadge" class="btn donly"><ha-icon icon="mdi:card-account-details-outline" style="--mdc-icon-size:18px"></ha-icon> Nieuwe badge</button>
         <button id="plus" class="btn monly" title="Nieuw"><ha-icon icon="mdi:plus" style="--mdc-icon-size:20px"></ha-icon> Nieuw</button>
       </div>
       <div class="tabs" id="tabs"></div>
@@ -1273,7 +1340,7 @@ class VtoCodes extends VtoBase {
       <div id="hist" class="panel hist sheet"></div>
       <div id="msg" class="msg"></div>
       <div id="out" class="scroll"><div class="muted">Laden...</div></div>
-      <div class="title donly audtitle" style="margin-top:20px;font-size:1.05rem">Wijzigingen</div>
+      <div class="title donly audtitle" style="margin-top:20px;font-size: 17px">Wijzigingen</div>
       <div id="audit" class="scroll"></div>
       ${FAB}<div class="fabspace monly"></div>
     </ha-card>`;
@@ -1362,7 +1429,7 @@ class VtoCodes extends VtoBase {
     const p = this.shadowRoot.getElementById("panel");
     this._message("");
     this._form = { type: "new" };
-    const it = (k, icon, t, sub) => `<button class="act" data-new="${k}"><ha-icon icon="${icon}"></ha-icon><span style="flex:1">${t}</span><span class="muted" style="font-size:0.85rem">${sub}</span></button>`;
+    const it = (k, icon, t, sub) => `<button class="act" data-new="${k}"><ha-icon icon="${icon}"></ha-icon><span style="flex:1">${t}</span><span class="muted" style="font-size: 14px">${sub}</span></button>`;
     p.innerHTML = `<h3>Nieuw</h3>${it("quick", "mdi:timer-outline", "Tijdelijke code", "pakket, technicus, gast")}${it("add", "mdi:dialpad", "Vaste code", "medewerker, vrijwilliger")}
       ${it("addbadge", "mdi:card-account-details-outline", "Badge", "badge registreren")}<div class="actsep"></div>
       ${it("show", this._show ? "mdi:eye-off" : "mdi:eye", this._show ? "Codes verbergen" : "Alle codes tonen", "")}
@@ -1513,8 +1580,8 @@ class VtoCodes extends VtoBase {
       if (this._userMode) return e.status === "retired" ? "" : share + b("retire", "Stoppen", "danger");
       if (e.status === "active") return share + b("edit", "Aanpassen") + b("block", "Blokkeren") + b("retire", "Uit dienst", "danger");
       if (this._waiting(e)) return share + b("edit", "Aanpassen") + b("unblock", "Nu al activeren") + b("retire", "Uit dienst", "danger");
-      if (e.status === "blocked") return b("unblock", "Deblokkeren", "primary") + b("block", "Einde aanpassen") + b("edit", "Aanpassen") + b("retire", "Uit dienst", "danger");
-      return b("restore", "Herstellen", "primary") + b("edit", "Aanpassen") + b("forget", "Definitief verwijderen", "danger");
+      if (e.status === "blocked") return b("unblock", "Deblokkeren") + b("block", "Einde aanpassen") + b("edit", "Aanpassen") + b("retire", "Uit dienst", "danger");
+      return b("restore", "Herstellen") + b("edit", "Aanpassen") + b("forget", "Definitief verwijderen", "danger");
     };
     const dot = (e) => `<span class="dot ${e.status === "active" ? "open" : e.status}"></span>`;
     if (!list.length) {
@@ -1526,13 +1593,13 @@ class VtoCodes extends VtoBase {
         const extra = [];
         const kort = (iso) => f.compact.format(new Date(iso));
         const st = e.status === "retired" ? "uit dienst" : this._waiting(e) ? `wacht tot ${kort(e.valid_from)}` : e.until ? `geblokkeerd tot ${kort(e.until)}` : "geblokkeerd";
-        if (e.status !== "active") extra.push(`<span class="st ${e.status === "retired" ? "retired" : "blocked"}">${esc(st)}</span>`);
+        if (e.status !== "active" && (e.until || this._waiting(e))) extra.push(`<span class="st ${e.status === "retired" ? "retired" : "blocked"}">${esc(st)}</span>`);
         else if (e.valid_until) extra.push(`<span class="st">tot ${esc(f.compact.format(new Date(e.valid_until)))}</span>`);
         if (e.max_uses === 1 && e.status !== "retired") extra.push('<span class="st">eenmalig</span>');
         if (e.owner_name) extra.push(`<span class="st">door ${esc(e.owner_name)}</span>`);
         return `<button class="mrow" data-sheet="${esc(e.id)}"><span class="av">${esc((e.name || "?").trim().charAt(0).toUpperCase())}</span>
           <span class="mt"><b>${esc(e.name || "?")}</b><span class="sub">${e.kind === "badge" ? "badge" : "code"}${doors.length ? ` · ${doors.map(esc).join(", ")}` : ""}</span>${extra.length ? `<span class="sub">${extra.join(" · ")}</span>` : ""}</span>
-          <span class="dot ${e.status === "active" ? "open" : e.status}"></span><ha-icon icon="mdi:chevron-right"></ha-icon></button>`; }).join("")}</div>`;
+          <span class="stat2 ${e.status}">${e.status === "active" ? "Actief" : e.status === "retired" ? "Uit dienst" : this._waiting(e) ? "Wacht" : "Geblokkeerd"}</span><ha-icon icon="mdi:chevron-right"></ha-icon></button>`; }).join("")}</div>`;
     } else {
       $("out").innerHTML = `<table class="list"><thead><tr><th>Persoon</th><th>Soort</th><th>Code of badge</th><th>Deuren</th><th>Status</th><th></th></tr></thead><tbody>
         ${list.map((e) => `<tr>
@@ -1928,8 +1995,8 @@ class VtoCodes extends VtoBase {
 function errorLogSection(root, hass, domain, dateTime) {
   const box = document.createElement("div");
   box.className = "errlog";
-  box.innerHTML = `<h3 style="font-size:1.05rem;font-weight:500;margin:22px 0 8px">Foutenlog</h3>
-    <p class="muted" style="margin:0 0 8px;font-size:0.9rem">Waarschuwingen en fouten van de laatste 60 dagen, ook na een herstart van Home Assistant. Dezelfde melding op dezelfde dag telt op.</p>
+  box.innerHTML = `<h3 style="font-size: 17px;font-weight:500;margin:22px 0 8px">Foutenlog</h3>
+    <p class="muted" style="margin:0 0 8px;font-size: 16px">Waarschuwingen en fouten van de laatste 60 dagen, ook na een herstart van Home Assistant. Dezelfde melding op dezelfde dag telt op.</p>
     <button class="btn" data-errlog>Foutenlog tonen</button><div class="errout"></div>`;
   root.appendChild(box);
   const out = box.querySelector(".errout"), btn = box.querySelector("[data-errlog]");
@@ -1943,7 +2010,7 @@ function errorLogSection(root, hass, domain, dateTime) {
       out.innerHTML = `<p style="margin:10px 0">${r.rows.length ? `<b>${(t.ERROR || 0) + (t.CRITICAL || 0)}</b> fouten en <b>${t.WARNING || 0}</b> waarschuwingen in 60 dagen.` : "Geen waarschuwingen of fouten in de laatste 60 dagen."}</p>
         ${r.rows.length ? `<div class="scroll"><table><thead><tr><th>Laatst</th><th>Niveau</th><th>Onderdeel</th><th>Melding</th><th class="num">Aantal</th></tr></thead><tbody>
         ${r.rows.map((x) => `<tr><td style="white-space:nowrap">${e2(dateTime(x.last))}</td><td>${x.level === "WARNING" ? "waarschuwing" : "fout"}</td><td>${e2(x.source)}</td>
-          <td>${x.details ? `<details><summary>${e2(x.message)}</summary><pre style="white-space:pre-wrap;font-size:0.8rem;margin:6px 0 0">${e2(x.details)}</pre></details>` : e2(x.message)}</td>
+          <td>${x.details ? `<details><summary>${e2(x.message)}</summary><pre style="white-space:pre-wrap;font-size: 14px;margin:6px 0 0">${e2(x.details)}</pre></details>` : e2(x.message)}</td>
           <td class="num">${x.count}</td></tr>`).join("")}</tbody></table></div>` : ""}`;
       out.dataset.open = "1"; btn.textContent = "Foutenlog verbergen";
     } catch (e) {
@@ -1955,26 +2022,26 @@ function errorLogSection(root, hass, domain, dateTime) {
 const HELP_CSS = `
   .hp { max-width: 980px; line-height: 1.5; }
   .hp-search { width: 100%; max-width: 420px; margin: 0 0 14px; }
-  .hp h3 { font-size: 1.05rem; font-weight: 500; margin: 18px 0 10px; }
+  .hp h3 { font-size: 17px; font-weight: 500; margin: 18px 0 10px; }
   .hp-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
   .hp-tile { display: flex; gap: 10px; align-items: flex-start; text-align: left; font: inherit; color: var(--primary-text-color);
     background: var(--secondary-background-color); border: 1px solid transparent; border-radius: 10px; padding: 12px; cursor: pointer; }
   .hp-tile:hover, .hp-tile.on { border-color: var(--primary-color); }
   .hp-tile ha-icon { color: var(--primary-color); flex: none; --mdc-icon-size: 22px; }
   .hp-tile b { display: block; font-weight: 500; }
-  .hp-tile span { font-size: 0.85rem; color: var(--secondary-text-color); }
+  .hp-tile span { font-size: 14px; color: var(--secondary-text-color); }
   .hp-steps { border: 1px solid var(--primary-color); border-radius: 10px; padding: 12px 16px; margin: 12px 0 4px; }
-  .hp-steps h4 { margin: 0 0 6px; font-size: 1rem; font-weight: 500; display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .hp-steps h4 { margin: 0 0 6px; font-size: 17px; font-weight: 500; display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
   .hp-steps ol { margin: 4px 0 6px; padding-left: 22px; }
   .hp-steps li { margin: 3px 0; }
-  .hp-steps .hp-tip { font-size: 0.85rem; color: var(--secondary-text-color); margin: 4px 0 0; }
+  .hp-steps .hp-tip { font-size: 14px; color: var(--secondary-text-color); margin: 4px 0 0; }
   .hp details { border-bottom: 1px solid var(--divider-color); }
   .hp summary { cursor: pointer; padding: 10px 2px; list-style: none; display: flex; gap: 10px; align-items: baseline; }
   .hp summary::-webkit-details-marker { display: none; }
   .hp summary::before { content: "+"; width: 14px; color: var(--primary-color); font-weight: 600; flex: none; }
   .hp details[open] summary::before { content: "\\2212"; }
   .hp summary b { font-weight: 500; }
-  .hp summary span { font-size: 0.85rem; color: var(--secondary-text-color); }
+  .hp summary span { font-size: 14px; color: var(--secondary-text-color); }
   .hp .body { padding: 0 2px 12px 24px; }
   .hp .body p { margin: 4px 0 8px; }
   .hp .body td:first-child, .hp-terms td:first-child { white-space: nowrap; font-weight: 500; width: 1%; }
@@ -1994,7 +2061,7 @@ function helpHtml(doc) {
     ${doc.topics.map((t) => `<details data-topic><summary><b>${t.title}</b><span>${t.sub}</span></summary><div class="body">${t.html}</div></details>`).join("")}
     <h3>Begrippen</h3>
     <div class="hp-terms">${hpTable(doc.terms)}</div>
-    ${doc.foot ? `<p class="muted" style="font-size:0.8rem;margin-top:12px">${doc.foot}</p>` : ""}
+    ${doc.foot ? `<p class="muted" style="font-size: 14px;margin-top:12px">${doc.foot}</p>` : ""}
   </div>`;
 }
 function wireHelp(root, doc, openTab) {
@@ -2043,7 +2110,7 @@ const HELP_DOC = {
   hint: "bv. tijdelijke code of badge",
   tasks: [
     { icon: "mdi:timer-outline", title: "Tijdelijke code geven", sub: "Pakket, technicus of gast", tab: "codes", tabName: "Codes en badges",
-      steps: ["Klik op <b>Tijdelijke code</b> in Codes en badges. Op de gsm: de oranje knop <b>Tijdelijke code</b> rechtsonder, op elk tabblad.", "Kies <b>Pakket</b>, <b>Technicus</b>, <b>Gast</b> of <b>Andere</b>; pas de naam aan, bv. \"Pakket bol\".", "Vink de deur of deuren aan (je laatste keuze wordt onthouden).", "Kies hoe lang: 1 uur, Vandaag, 24 uur, 3 dagen, 1 week, of <b>Van … tot …</b> voor een eigen begin en einde (bv. vanaf de dag van de Gevelparade).", "Klik op <b>Maak code en deel</b> en kies WhatsApp, Sms, Mail of Kopieer tekst."],
+      steps: ["Klik op <b>Tijdelijke code</b> in Codes en badges. Op de gsm: de oranje knop <b>Tijdelijke code</b> bovenaan, op elk tabblad.", "Kies <b>Pakket</b>, <b>Technicus</b>, <b>Gast</b> of <b>Andere</b>; pas de naam aan, bv. \"Pakket bol\".", "Vink de deur of deuren aan (je laatste keuze wordt onthouden).", "Kies hoe lang: 1 uur, Vandaag, 24 uur, 3 dagen, 1 week, of <b>Van … tot …</b> voor een eigen begin en einde (bv. vanaf de dag van de Gevelparade).", "Klik op <b>Maak code en deel</b> en kies WhatsApp, Sms, Mail of Kopieer tekst."],
       tip: "Home Assistant kiest zelf een willekeurige, vrije code van 6 cijfers. Na het einde gaat ze vanzelf uit dienst. Alle lopende tijdelijke codes vind je terug in de tab Tijdelijk." },
     { icon: "mdi:account-key", title: "Vaste code toevoegen", sub: "Voor een medewerker of vrijwilliger", tab: "codes", tabName: "Codes en badges",
       steps: ["Open <b>Codes en badges</b> en klik op <b>Nieuwe code</b> (op de gsm: <b>Nieuw</b>, dan <b>Vaste code</b>).", "Vul de naam en een code van 6 tot 8 cijfers in.", "Vink de deuren aan.", "Eventueel <b>Geldig vanaf</b> en <b>Geldig tot</b>; leeg = vanaf nu, zonder einde.", "Klik op <b>Opslaan</b> (10 tot 20 seconden) en deel de code in het venster dat opent."] },
@@ -2069,7 +2136,7 @@ const HELP_DOC = {
     { title: "Aan de deur", sub: "Hoe open je", html: hpTable([["Code", "Typ <b># code #</b> op het klavier"], ["Badge", "Hou de badge tegen de lezer"], ["Binnenpost", "Opentoets op de binnenpost"]]) },
     { title: "Foto's", sub: "Bij elke toegang, 30 dagen", html: `<p>Bij elke toegang neemt Home Assistant een foto met de camera van de buitenpost. Enkel beheerders zien ze. Na 30 dagen worden ze gewist: de Belgische camerawet laat camerabeelden maximaal een maand bewaren, tenzij als bewijs nodig. Kammerstraat maakt geen foto's (bewuste keuze; aan of uit per deur met de service Foto's per deur).</p>` },
     { title: "Rechten", sub: "Wat ziet een gebruiker zonder beheerrechten", html: `<p>Beheerders zijn de gebruikers met de optie Beheerder in Home Assistant (Instellingen, Personen). Alle anderen zijn gebruikers.</p>` + RIGHTS_TABLE },
-    { title: "Op de gsm", sub: "Zelfde mogelijkheden, ander uitzicht", html: hpTable([["Oranje knop", "<b>Tijdelijke code</b> rechtsonder op Overzicht, Historiek en Codes en badges"], ["Codes en badges", "Een rij per code of badge, zonder knoppen. Tik op de rij voor Code tonen, Delen, Aanpassen, Blokkeren, Geschiedenis; Uit dienst staat apart onderaan in rood. <b>Nieuw</b> voor een vaste code of badge. Filters als schuifbare rij bovenaan, met Codes en Badges achteraan"], ["Historiek", "Lijst per dag (Vandaag, Gisteren, ...): uur, naam, deur en manier, foto. Tik op een rij voor alle toegangen van die persoon. Filters achter de knop <b>Filters</b>, grafiek ingeklapt"], ["Overzicht", "Per deur de cijfers van vandaag, de laatste 6 toegangen, <b>Alles in Historiek</b> en een grote knop Deur openen (twee keer tikken)"], ["Wijzigingen", "Onderaan, ingeklapt; tik om te tonen"], ["Wanneer", "Zodra de kaart smaller is dan 600 pixels; op een computer blijft alles zoals voordien"]]) },
+    { title: "Op de gsm", sub: "Zelfde mogelijkheden, ander uitzicht", html: hpTable([["Oranje knop", "<b>Tijdelijke code</b> bovenaan op Overzicht, Historiek en Codes en badges"], ["Codes en badges", "Een rij per code of badge, zonder knoppen. Tik op de rij voor Code tonen, Delen, Aanpassen, Blokkeren, Geschiedenis; Uit dienst staat apart onderaan in rood. <b>Nieuw</b> voor een vaste code of badge. Filters als schuifbare rij bovenaan, met Codes en Badges achteraan"], ["Historiek", "Lijst per dag (Vandaag, Gisteren, ...): uur, naam, deur en manier, foto. Tik op een rij voor alle toegangen van die persoon. Filters achter de knop <b>Filters</b>, grafiek ingeklapt"], ["Overzicht", "Per deur de cijfers van vandaag, de laatste 6 toegangen, <b>Alles in Historiek</b> en een grote knop Deur openen (twee keer tikken)"], ["Wijzigingen", "Onderaan, ingeklapt; tik om te tonen"], ["Wanneer", "Zodra de kaart smaller is dan 600 pixels; op een computer blijft alles zoals voordien"]]) },
     { title: "Goed om te weten", sub: "Snelheid en veiligheid", html: hpTable([["Snelheid", "Een actie op een toestel duurt 10 tot 20 seconden"], ["Veiligheid", "Voor elke wijziging wordt het toestel nagekeken; klopt iets niet, dan gebeurt er niets"], ["Niets verloren", "Blokkeren en uit dienst bewaren eerst een kopie"], ["Archief", "Het toestel onthoudt 1000 toegangen; Home Assistant bewaart ze 400 dagen"]]) },
   ],
   terms: [
@@ -2085,7 +2152,7 @@ const HELP_USER = {
   hint: "bv. tijdelijke code",
   tasks: [
     { icon: "mdi:timer-outline", title: "Tijdelijke code maken en delen", sub: "Pakket, technicus of gast", tab: "codes", tabName: "Tijdelijke codes",
-      steps: ["Klik op <b>Tijdelijke code</b>. Op de gsm: de oranje knop rechtsonder, op elk tabblad.", "Kies <b>Pakket</b>, <b>Technicus</b>, <b>Gast</b> of <b>Andere</b>; pas de naam aan, bv. \"Pakket bol\".", "Vink de deur of deuren aan.", "Kies hoe lang: 1 uur, Vandaag, 24 uur, 3 dagen, 1 week, of <b>Van … tot …</b> (maximaal 7 dagen).", "Klik op <b>Maak code en deel</b> en kies WhatsApp, Sms, Mail of Kopieer tekst."],
+      steps: ["Klik op <b>Tijdelijke code</b>. Op de gsm: de oranje knop bovenaan, op elk tabblad.", "Kies <b>Pakket</b>, <b>Technicus</b>, <b>Gast</b> of <b>Andere</b>; pas de naam aan, bv. \"Pakket bol\".", "Vink de deur of deuren aan.", "Kies hoe lang: 1 uur, Vandaag, 24 uur, 3 dagen, 1 week, of <b>Van … tot …</b> (maximaal 7 dagen).", "Klik op <b>Maak code en deel</b> en kies WhatsApp, Sms, Mail of Kopieer tekst."],
       tip: "Home Assistant kiest de code. Je kan maximaal 10 tijdelijke codes tegelijk actief hebben. Alles wat je doet komt met je naam bij de beheerders." },
     { icon: "mdi:share-variant", title: "Een tijdelijke code opnieuw delen", sub: "Zolang ze loopt", tab: "codes", tabName: "Tijdelijke codes",
       steps: ["Open <b>Tijdelijke codes</b>.", "Klik bij de code op <b>Delen</b> (op de gsm: tik op de rij, dan <b>Delen</b>).", "Kies WhatsApp, Sms, Mail of Kopieer tekst."], tip: "De code zelf staat enkel in de deeltekst." },
@@ -2106,7 +2173,7 @@ const HELP_STAFF = {
   hint: "bv. code maken",
   tasks: [
     { icon: "mdi:timer-outline", title: "Code maken en delen", sub: "Gast, technicus, artiest", tab: "codes", tabName: "Codes",
-      steps: ["Klik op <b>Tijdelijke code</b>. Op de gsm: de oranje knop rechtsonder.", "Geef een naam, bv. \"Technicus koeling\".", "Vink de deur of deuren aan.", "Kies hoe lang de code werkt (maximaal 1 jaar).", "Klik op <b>Maak code en deel</b> en kies WhatsApp, Sms, Mail of Kopieer tekst."],
+      steps: ["Klik op <b>Tijdelijke code</b>. Op de gsm: de oranje knop bovenaan.", "Geef een naam, bv. \"Technicus koeling\".", "Vink de deur of deuren aan.", "Kies hoe lang de code werkt (maximaal 1 jaar).", "Klik op <b>Maak code en deel</b> en kies WhatsApp, Sms, Mail of Kopieer tekst."],
       tip: "Home Assistant kiest de code. Alles wat je doet komt met je naam in het logboek." },
     { icon: "mdi:eye-outline", title: "Een code opzoeken", sub: "Alle codes", tab: "codes", tabName: "Codes",
       steps: ["Open <b>Codes</b>.", "Zoek op naam of code.", "Klik op de bolletjes om de code te tonen, of op <b>Delen</b>."] },
@@ -2126,7 +2193,7 @@ const HELP_STAFF = {
 class VtoHandleiding extends VtoBase {
   _init() {
     const doc = isAdmin(this._hass) ? HELP_DOC : isStaff(this._hass) ? HELP_STAFF : HELP_USER;
-    this.shadowRoot.innerHTML = `<style>${BASE_CSS}${HELP_CSS}</style>
+    this.shadowRoot.innerHTML = `<style>${BASE_CSS}${HELP_CSS}${HUISSTIJL}</style>
     <ha-card><div class="title">${esc(this._config.title || "Handleiding toegangscontrole")}</div><div id="hb">${helpHtml(doc)}</div></ha-card>`;
     wireHelp(this.shadowRoot.getElementById("hb"), doc, (view) => {
       // naar een andere pagina van hetzelfde dashboard
@@ -2145,7 +2212,7 @@ class VtoHandleiding extends VtoBase {
 // exist"). Daarom registreren we opnieuw zolang het nodig is, telkens via window.customElements
 // (het register dat NU actief is) en met een nieuwe subklasse (een constructor mag maar een keer).
 const CARD_CLASSES = [["btechnics-vto-overzicht", VtoOverzicht], ["btechnics-vto-toegang", VtoToegang], ["btechnics-vto-codes", VtoCodes], ["btechnics-vto-handleiding", VtoHandleiding]];
-const CARDS_VERSION = "0.13.0";
+const CARDS_VERSION = "0.14.0";
 const define = (name, cls) => {
   if (window.customElements.get(name)) return;
   try {
