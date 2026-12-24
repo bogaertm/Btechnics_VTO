@@ -216,6 +216,11 @@ const HUISSTIJL = `
   ha-card.m button.tohist { min-height: 48px; font-weight: 700; color: #16130F; text-decoration: underline; text-decoration-color: #ED6928; text-decoration-thickness: 2px; text-underline-offset: 4px; }
   ha-card.m table.recent td { height: 44px !important; } ha-card.m table.recent col.c3, ha-card.m table.recent td.c3 { display: none; } ha-card.m table.recent col.c5 { width: 48px; }
   .mday { font-size: 14px; font-weight: 700; text-transform: none; letter-spacing: 0; }
+  ha-card.m .mrow .mt b, ha-card.m .mrow .mt .sub { white-space: normal; overflow: visible; overflow-wrap: anywhere; line-height: 1.3; }
+  table.recent td.c2 { white-space: normal; overflow: visible; overflow-wrap: anywhere; line-height: 1.25; }
+  table.recent td.c2 { height: auto !important; }
+  ha-card.m .act { padding: 8px 4px; }
+  @media (max-width: 359px) { ha-card.m .kpis { gap: 6px !important; } ha-card.m .kpis .kpi { padding: 10px 5px !important; } ha-card.m .kpis .kpi .l { font-size: 13px !important; white-space: nowrap; } ha-card.m .kpi .dot { width: 7px; height: 7px; } }
   ha-card.m .sheet.on { border-radius: 24px 24px 0 0; box-shadow: none; }
   ha-card.m .kpi { padding: 10px 12px !important; } ha-card.m .kpi .v { font-size: 20px !important; } ha-card.m .kpi .l { font-size: 14px !important; }
   button.fbtn i { background: #04212B; color: #fff; font-size: 14px; } .fchips button { font-size: 14px !important; }
@@ -2212,7 +2217,7 @@ class VtoHandleiding extends VtoBase {
 // exist"). Daarom registreren we opnieuw zolang het nodig is, telkens via window.customElements
 // (het register dat NU actief is) en met een nieuwe subklasse (een constructor mag maar een keer).
 const CARD_CLASSES = [["btechnics-vto-overzicht", VtoOverzicht], ["btechnics-vto-toegang", VtoToegang], ["btechnics-vto-codes", VtoCodes], ["btechnics-vto-handleiding", VtoHandleiding]];
-const CARDS_VERSION = "0.14.0";
+const CARDS_VERSION = "0.14.1";
 const define = (name, cls) => {
   if (window.customElements.get(name)) return;
   try {
