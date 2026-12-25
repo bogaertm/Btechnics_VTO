@@ -163,6 +163,9 @@ const HUISSTIJL = `
   .title { font-size: 26px; margin-bottom: 16px; } h3 { font-size: 20px; }
   table { font-size: 16px; } th { font-size: 14px; font-weight: 700; } td, th { padding: 11px 8px; vertical-align: middle; }
   input, select, textarea { font-size: 16px !important; min-height: 48px; border: 1.5px solid #5D564E !important; border-radius: 14px !important; padding: 8px 14px; background-color: #fff; color: #16130F; }
+  /* Safari op iPhone: een leeg datumveld krimpt anders tot een hokje en een keuzelijst krijgt een grijs vlak */
+  input[type=date] { min-width: 150px; } input[type=datetime-local] { min-width: 200px; } input::-webkit-date-and-time-value { text-align: left; min-height: 1.3em; }
+  select { -webkit-appearance: none !important; appearance: none !important; padding-right: 36px !important; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%2316130F' stroke-width='2'/%3E%3C/svg%3E") !important; background-repeat: no-repeat !important; background-position: right 14px center !important; background-size: 12px 8px !important; }
   input[type=checkbox] { width: 24px; height: 24px; min-height: 0; accent-color: #04212B; vertical-align: middle; }
   button.btn, .share a.btn { min-height: 48px; border-radius: 999px; border: 2px solid #16130F; background: none; color: #16130F; font-size: 16px; font-weight: 700; padding: 6px 20px; }
   button.btn:hover:not(:disabled) { background: #16130F; color: #fff; border-color: #16130F; }
@@ -2217,7 +2220,7 @@ class VtoHandleiding extends VtoBase {
 // exist"). Daarom registreren we opnieuw zolang het nodig is, telkens via window.customElements
 // (het register dat NU actief is) en met een nieuwe subklasse (een constructor mag maar een keer).
 const CARD_CLASSES = [["btechnics-vto-overzicht", VtoOverzicht], ["btechnics-vto-toegang", VtoToegang], ["btechnics-vto-codes", VtoCodes], ["btechnics-vto-handleiding", VtoHandleiding]];
-const CARDS_VERSION = "0.14.3";
+const CARDS_VERSION = "0.14.4";
 const define = (name, cls) => {
   if (window.customElements.get(name)) return;
   try {
