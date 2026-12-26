@@ -23,10 +23,10 @@ LOG_TAIL = 10
 LOG_LOST_POLLS = 10
 LOG_BURST_MAX = 100
 LOG_BURST_WINDOW = 300
-# Toegangsarchief (eigen databank): iets meer dan een jaar bewaren zodat een volledig jaar
-# altijd beschikbaar is.
+# Toegangsarchief (eigen databank): namen minstens 5 jaar bewaren (keuze Matthias 26/12/2026).
+# 5 jaar is hoogstens 1827 dagen (twee schrikkeldagen), met een kleine marge. Foto's: zie camera.py.
 ARCHIVE_FILE = "btechnics_vto_toegang.db"
-ARCHIVE_KEEP_DAYS = 400
+ARCHIVE_KEEP_DAYS = 1830
 TABLE_CODES = "AccessControlCommonPassword"
 TABLE_CARDS = "AccessControlCard"
 TABLE_LOG = "AccessControlCardRec"

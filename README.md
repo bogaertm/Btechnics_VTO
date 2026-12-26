@@ -5,7 +5,7 @@ Home Assistant integratie voor centraal beheer van toegangscodes en een jaarover
 ## Wat het doet
 
 - Per deur: sensor "Laatste unlock" (naam, methode, tijdstip, geopend of geweigerd, de 50 recentste toegangen), aantal codes, aantal badges
-- Toegangsarchief van een jaar (de toestellen zelf bewaren maar ongeveer 1000 toegangen)
+- Toegangsarchief van 5 jaar (de toestellen zelf bewaren maar ongeveer 1000 toegangen)
 - Drie dashboardkaarten die automatisch beschikbaar zijn: deuren, toegangshistoriek (zoeken, filteren, per persoon, per maand, CSV) en codes
 - Event `btechnics_vto_unlock` op de eventbus bij elke nieuwe toegang, plus een regel in het logboek van Home Assistant
 - Services om codes toe te voegen, te wijzigen en te verwijderen op een of meerdere deuren tegelijk
@@ -80,4 +80,4 @@ Een hoofdtoestel bewaart ook een kopie van elke toegang van zijn onderstations (
 
 Het toestel bewaart het tijdstip van een toegang als zijn eigen kloktijd. De integratie leest elke 5 minuten de klok en de tijdsinstellingen van het toestel en rekent elk tijdstip om naar de echte tijd. Met `btechnics_vto.sync_clock` (enkel beheerders) zet je op afstand zomertijd en tijdsynchronisatie aan; `btechnics_vto.device_time` toont de klok van elk toestel.
 
-Het logboek van een VTO is een ringbuffer van maximaal 1000 records, oudste eerst, waarin het recordnummer positioneel is. Nieuwe toegangen worden daarom herkend op positie en inhoud, nooit op recordnummer. Het archief staat in `btechnics_vto_toegang.db` in de configmap en bewaart 400 dagen.
+Het logboek van een VTO is een ringbuffer van maximaal 1000 records, oudste eerst, waarin het recordnummer positioneel is. Nieuwe toegangen worden daarom herkend op positie en inhoud, nooit op recordnummer. Het archief staat in `btechnics_vto_toegang.db` in de configmap en bewaart 1830 dagen (minstens 5 jaar).

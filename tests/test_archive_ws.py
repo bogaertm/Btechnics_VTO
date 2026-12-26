@@ -91,10 +91,10 @@ async def test_bestaande_installatie_krijgt_ook_backfill(hass, devices, hass_sto
     assert len(rows(hass, "cafe")) == 500
 
 
-async def test_opruimen_na_400_dagen(hass, devices):
+async def test_opruimen_pas_na_5_jaar(hass, devices):
     cafe, _ = devices
-    cafe.add_log(T0 - 401 * 86400, name="TeOud")
-    cafe.add_log(T0 - 399 * 86400, name="NetGoed")
+    cafe.add_log(T0 - 1831 * 86400, name="TeOud")
+    cafe.add_log(T0 - 1827 * 86400, name="NetGoed")
     await setup_two_entries(hass)
     n = await hass.async_add_executor_job(archive(hass).prune, T0)
     assert n == 1 and [r[2] for r in rows(hass, "cafe")] == ["NetGoed"]

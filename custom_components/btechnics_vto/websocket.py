@@ -8,7 +8,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 
-from .const import DOMAIN
+from .const import ARCHIVE_KEEP_DAYS, DOMAIN
 from . import roles
 
 ARCHIVE_KEY = f"{DOMAIN}_archive"
@@ -154,7 +154,7 @@ async def ws_doors(hass, connection, msg):
     vol.Optional("status", default="all"): vol.In(["all", "opened", "refused"]),
     vol.Optional("start"): vol.Coerce(int),
     vol.Optional("end"): vol.Coerce(int),
-    vol.Optional("days"): vol.All(vol.Coerce(int), vol.Range(min=1, max=800)),
+    vol.Optional("days"): vol.All(vol.Coerce(int), vol.Range(min=1, max=ARCHIVE_KEEP_DAYS)),
     vol.Optional("date_from"): vol.Match(r"^\d{4}-\d{2}-\d{2}$"),
     vol.Optional("date_to"): vol.Match(r"^\d{4}-\d{2}-\d{2}$"),
     vol.Optional("limit", default=200): vol.All(vol.Coerce(int), vol.Range(min=0, max=50000)),

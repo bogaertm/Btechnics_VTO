@@ -1,7 +1,7 @@
 """Toegangsarchief: bewaart elke toegang van alle deuren tot ARCHIVE_KEEP_DAYS lang.
 
 De toestellen zelf houden maar ~1000 records bij (enkele weken tot maanden). Dit archief
-(SQLite-bestand in de Home Assistant configmap) maakt een jaaroverzicht mogelijk.
+(SQLite-bestand in de Home Assistant configmap) maakt een overzicht over jaren mogelijk.
 
 Synchronisatie is zelfherstellend en gebruikt dezelfde positie-logica als de coordinator:
 de laatste records in het archief worden in de buffer van het toestel opgezocht en alles wat
