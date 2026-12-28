@@ -40,6 +40,7 @@ REG_KEY = f"{DOMAIN}_shared_registry"
 REG_LOCK_KEY = f"{DOMAIN}_shared_registry_lock"
 WRITE_LOCK_KEY = f"{DOMAIN}_write_lock"
 GLOBAL_KEY = f"{DOMAIN}_global_setup"
+CERT_KEY = "btechnics_vto_certificaten"
 PHOTO_KEY = f"{DOMAIN}_photos"
 PHOTO_URL = "/api/btechnics_vto/foto"
 # Realtime gebeurtenissen (DHIP, poort 5000) en foto's. In de tests uitgeschakeld (geen netwerk).
@@ -180,7 +181,28 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     _register_services(hass)
     # bestaande codes en badges van deze deuren meteen opnemen in het register
     await hass.data[MANAGER_KEY].adopt_all()
+    _start_certificaatwacht(hass, entry, coords)
     return True
+
+
+def _start_certificaatwacht(hass: HomeAssistant, entry: ConfigEntry, coords: dict) -> None:
+    """27/12/2026: melden als een toestel met https plots een ander certificaat toont. De deur blijft altijd werken."""
+    from homeassistant.components import persistent_notification
+    from .api import CTX
+    from .certificaat import ELKE, CertificaatWacht
+
+    if CERT_KEY not in hass.data:   # een opslag voor alle entries samen
+        hass.data[CERT_KEY] = CertificaatWacht(hass, CTX, lambda sleutel, tekst: persistent_notification.async_create(
+            hass, tekst, title="Btechnics VTO: ander certificaat", notification_id=f"btechnics_vto_cert_{sleutel}"))
+    wacht = hass.data[CERT_KEY]
+
+    async def _nakijken(_now=None):
+        for c in coords.values():
+            basis = getattr(c.client, "base", "")
+            if basis.startswith("https://"):
+                await wacht.async_controleer(c.door_id, c.door_name, basis.removeprefix("https://"))
+    entry.async_create_background_task(hass, _nakijken(), "btechnics_vto certificaten")
+    entry.async_on_unload(async_track_time_interval(hass, _nakijken, ELKE))
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
